@@ -59,21 +59,23 @@ def _celulas(relatorio: Relatorio) -> tuple[list[str], list[list[str]], list[str
     return titulos, linhas, totais
 
 
-def _tabela_por_dia(relatorio: Relatorio, fonte_normal: str, fonte_bold: str) -> Table | list[Flowable]:
+def _tabela_por_dia(
+    relatorio: Relatorio, fonte_normal: str, fonte_bold: str
+) -> Table | list[Flowable]:
     """Uma linha por pedido; cabeçalho repetido em cada página (Req 6.5).
-    
-    Se houver muitos itens (>8), a tabela é dividida em blocos verticais para 
+
+    Se houver muitos itens (>8), a tabela é dividida em blocos verticais para
     manter legibilidade. Cada bloco mostra data, comanda, até 8 itens, e totais.
     """
-    ITENS_POR_BLOCO = 8
+    itens_por_bloco = 8
     num_itens = len(relatorio.colunas_itens)
-    
+
     # Se couber em uma tabela, usa a lógica original
-    if num_itens <= ITENS_POR_BLOCO:
+    if num_itens <= itens_por_bloco:
         return _tabela_simples(relatorio, fonte_normal, fonte_bold)
-    
+
     # Caso contrário, divide em blocos
-    return _tabelas_em_blocos(relatorio, fonte_normal, fonte_bold, ITENS_POR_BLOCO)
+    return _tabelas_em_blocos(relatorio, fonte_normal, fonte_bold, itens_por_bloco)
 
 
 def _tabela_simples(relatorio: Relatorio, fonte_normal: str, fonte_bold: str) -> Table:
@@ -92,7 +94,7 @@ def _tabela_simples(relatorio: Relatorio, fonte_normal: str, fonte_bold: str) ->
     # Títulos como parágrafo: nome de item longo quebra linha em vez de vazar.
     cab_esq = paragrafo("dia-cab-esq", fonte_bold, tipo.tam_cabecalho, COR_GELO_900, TA_LEFT)
     cab_dir = paragrafo("dia-cab-dir", fonte_bold, tipo.tam_cabecalho, COR_GELO_900, TA_RIGHT)
-    
+
     cabecalho_tabela = [
         Paragraph(escape(t), cab_esq if i < 2 else cab_dir) for i, t in enumerate(titulos)
     ]
@@ -119,22 +121,22 @@ def _tabelas_em_blocos(
     relatorio: Relatorio, fonte_normal: str, fonte_bold: str, itens_por_bloco: int
 ) -> list[Flowable]:
     """Divide os itens em blocos e gera uma tabela para cada bloco.
-    
+
     Cada bloco contém: Data, Comanda, até N itens, Total peças, Total R$.
     Os blocos são empilhados verticalmente com espaçamento entre eles.
     """
     blocos: list[Flowable] = []
     num_itens = len(relatorio.colunas_itens)
-    
+
     for inicio in range(0, num_itens, itens_por_bloco):
         fim = min(inicio + itens_por_bloco, num_itens)
         itens_bloco = relatorio.colunas_itens[inicio:fim]
-        
+
         # Construir títulos do bloco
         titulos = ["Data", "Comanda"]
         titulos.extend(col.nome for col in itens_bloco)
         titulos.extend(["Total de peças", "Total R$"])
-        
+
         # Construir linhas do bloco
         linhas_bloco: list[list[str]] = []
         for linha in relatorio.linhas:
@@ -144,16 +146,18 @@ def _tabelas_em_blocos(
                 celulas.append(formatar_inteiro(qtd) if qtd is not None else "")
             celulas.extend([formatar_inteiro(linha.total_pecas), formatar_moeda(linha.total_valor)])
             linhas_bloco.append(celulas)
-        
+
         # Construir totais do bloco
         totais_bloco = ["Totais", ""]
         for col in itens_bloco:
             totais_bloco.append(formatar_inteiro(relatorio.totais.por_item.get(col.item_id, 0)))
-        totais_bloco.extend([
-            formatar_inteiro(relatorio.totais.total_pecas),
-            formatar_moeda(relatorio.totais.total_valor),
-        ])
-        
+        totais_bloco.extend(
+            [
+                formatar_inteiro(relatorio.totais.total_pecas),
+                formatar_moeda(relatorio.totais.total_valor),
+            ]
+        )
+
         # Criar tabela do bloco
         tipo = colunas.tipografia(len(itens_bloco))
         larguras = colunas.larguras_por_dia(
@@ -164,14 +168,14 @@ def _tabelas_em_blocos(
             tipo=tipo,
             largura_util=LARGURA_UTIL,
         )
-        
+
         cab_esq = paragrafo("bloco-cab-esq", fonte_bold, tipo.tam_cabecalho, COR_GELO_900, TA_LEFT)
         cab_dir = paragrafo("bloco-cab-dir", fonte_bold, tipo.tam_cabecalho, COR_GELO_900, TA_RIGHT)
-        
+
         cabecalho_tabela = [
             Paragraph(escape(t), cab_esq if i < 2 else cab_dir) for i, t in enumerate(titulos)
         ]
-        
+
         dados = [cabecalho_tabela, *linhas_bloco, totais_bloco]
         estilos = estilos_de_tabela(
             ultima=len(dados) - 1,
@@ -183,22 +187,22 @@ def _tabelas_em_blocos(
             padding_h=tipo.padding_h,
         )
         estilos += [("ALIGN", (0, 0), (1, -1), "LEFT"), ("ALIGN", (2, 0), (-1, -1), "RIGHT")]
-        
+
         tabela = Table(dados, colWidths=larguras, repeatRows=1, hAlign="LEFT")
         tabela.setStyle(TableStyle(estilos))
-        
+
         # Adicionar título do bloco se houver múltiplos blocos
         if num_itens > itens_por_bloco:
             titulo_bloco = Paragraph(
                 f"Itens {inicio + 1} a {fim}",
-                paragrafo("titulo-bloco", fonte_bold, 10, COR_AZUL_900, TA_LEFT)
+                paragrafo("titulo-bloco", fonte_bold, 10, COR_AZUL_900, TA_LEFT),
             )
             blocos.append(KeepTogether([titulo_bloco, Spacer(1, 4), tabela]))
             if fim < num_itens:  # Não adicionar espaço após o último bloco
                 blocos.append(Spacer(1, 16))
         else:
             blocos.append(tabela)
-    
+
     return blocos
 
 

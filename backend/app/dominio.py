@@ -141,7 +141,7 @@ class ColunaDeItem:
 
     Só existe coluna para item com **ocorrência no período** (Req 7.7). Item do
     catálogo que ninguém pedou naquele intervalo não vira coluna vazia.
-    
+
     ``valor_unitario`` é incluído para permitir mostrar o preço no cabeçalho,
     especialmente útil quando o mesmo item aparece com preços diferentes no período.
     """
@@ -262,10 +262,10 @@ class LinhaDaDemandaDiariaRepo:
     """Uma linha da consulta de demanda diária consolidada (v1.1 fase 6).
 
     Resultado de agrupar por (data, nome_item) todos os clientes do período.
-    
+
     ``item_id`` é sintético (hash do nome): serve apenas como chave única para
     o frontend mapear colunas. O agrupamento real é por ``item_nome``.
-    
+
     Estrutura intermediária do repositório, não exposta na API.
     """
 

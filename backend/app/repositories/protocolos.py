@@ -27,7 +27,12 @@ from datetime import date
 from decimal import Decimal
 from typing import Protocol
 
-from app.dominio import LinhaDaDemandaDiariaRepo, LinhaDeFechamento, LinhaDoResumoGeral, PrecoVigente
+from app.dominio import (
+    LinhaDaDemandaDiariaRepo,
+    LinhaDeFechamento,
+    LinhaDoResumoGeral,
+    PrecoVigente,
+)
 from app.models.cliente import Cliente
 from app.models.item import Item
 from app.models.preco import Preco

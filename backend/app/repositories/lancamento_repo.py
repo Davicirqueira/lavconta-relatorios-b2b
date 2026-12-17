@@ -163,19 +163,21 @@ class RepositorioLancamento:
             for registro in self._sessao.execute(consulta)
         ]
 
-    def buscar_demanda_diaria_geral(self, inicio: date, fim: date) -> list[LinhaDaDemandaDiariaRepo]:
-        """Demanda diária consolidada: todos os clientes somados por (data, nome_item) — v1.1 fase 6.
+    def buscar_demanda_diaria_geral(
+        self, inicio: date, fim: date
+    ) -> list[LinhaDaDemandaDiariaRepo]:
+        """Demanda diária de todos os clientes, somada por (data, nome_item) (v1.1 fase 6).
 
         Uma consulta agrupada, usada para montar a tabela de controle de demanda do
         relatório geral (todos os clientes).
 
         ``sum(quantidade)`` agrega todos os clientes na mesma data. Itens do mesmo
         tipo com valores diferentes são consolidados (o preço não entra no group by).
-        
+
         **AGRUPA POR NOME, NÃO POR ID**: Clientes diferentes têm catálogos próprios,
         então "Toalha" do Cliente A tem item_id diferente de "Toalha" do Cliente B.
         Para controle operacional consolidado, somamos por nome textual.
-        
+
         Ordenado por data crescente (mesma ordem do relatório individual).
 
         Total em R$ não é retornado: controle de demanda é volume de produção,
@@ -197,7 +199,9 @@ class RepositorioLancamento:
         return [
             LinhaDaDemandaDiariaRepo(
                 data=registro.data,
-                item_id=uuid.UUID(int=hash(registro.item_nome) & 0xFFFFFFFFFFFFFFFF),  # ID sintético do nome
+                item_id=uuid.UUID(
+                    int=hash(registro.item_nome) & 0xFFFFFFFFFFFFFFFF
+                ),  # ID sintético do nome
                 item_nome=registro.item_nome,
                 quantidade=int(registro.quantidade),
                 total=Decimal("0"),  # não usado no controle de demanda

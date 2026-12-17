@@ -104,6 +104,10 @@ def _larguras(nomes: list[str], medir=_medir_falso) -> list[float]:  # noqa: ANN
     )
 
 
+# Espaço interno somado ao texto: 2,5 x padding_h (6 pt) = 15 pt, ver colunas.py.
+FOLGA_CELULA = 2.5 * 6.0
+
+
 class TestLarguras:
     @pytest.mark.parametrize("n", [1, 3])
     def test_poucos_itens_ficam_entre_48_e_96_sem_esticar(self, n: int) -> None:
@@ -123,14 +127,14 @@ class TestLarguras:
         curto, medio, longo = _larguras(["A", "Toalha rosto", "Edredom king size bordado"])[2:5]
 
         assert curto == ITEM_MIN
-        assert medio == pytest.approx(5.0 * len("Toalha rosto") + 12)
+        assert medio == pytest.approx(5.0 * len("Toalha rosto") + FOLGA_CELULA)
         assert longo == ITEM_MAX
 
     def test_colunas_fixas_com_largura_natural(self) -> None:
         larguras = _larguras(["Lençol"])
 
-        assert larguras[0] == pytest.approx(5.0 * len("01/09/2026") + 12)
-        assert larguras[-1] == pytest.approx(5.0 * len("R$ 4.050,00") + 12)
+        assert larguras[0] == pytest.approx(5.0 * len("01/09/2026") + FOLGA_CELULA)
+        assert larguras[-1] == pytest.approx(5.0 * len("R$ 4.050,00") + FOLGA_CELULA)
 
     def test_muitos_itens_nao_quebram_palavra_no_titulo(self) -> None:
         """Visto no PDF renderizado: "Lenç/ol", "Fronh/a" com 18 itens.

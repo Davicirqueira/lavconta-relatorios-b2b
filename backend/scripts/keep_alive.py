@@ -19,13 +19,13 @@ Exit codes:
 
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 def main() -> int:
     """Executa ping no banco e retorna código de saída."""
     database_url = os.environ.get("DATABASE_URL")
-    
+
     if not database_url:
         print("❌ ERRO: variável DATABASE_URL não definida", file=sys.stderr)
         print("Configure o secret no GitHub Actions.", file=sys.stderr)
@@ -34,14 +34,14 @@ def main() -> int:
     # O backend usa o formato do SQLAlchemy ("postgresql+psycopg://"), que o
     # psycopg puro recusa. Normaliza para aceitar o mesmo valor do .env.
     database_url = database_url.replace("postgresql+psycopg://", "postgresql://", 1)
-    
-    print(f"🔄 Iniciando ping no banco Supabase...")
-    print(f"⏰ Timestamp: {datetime.now(timezone.utc).isoformat()}")
-    
+
+    print("🔄 Iniciando ping no banco Supabase...")
+    print(f"⏰ Timestamp: {datetime.now(UTC).isoformat()}")
+
     try:
         # Importar psycopg apenas quando necessário (permite validar env antes)
         import psycopg
-        
+
         # Conectar ao banco
         print("🔌 Conectando ao Postgres...")
         with psycopg.connect(database_url) as conn:
@@ -49,7 +49,7 @@ def main() -> int:
                 # Query mínima para registrar atividade
                 cur.execute("SELECT 1")
                 resultado = cur.fetchone()
-                
+
                 if resultado and resultado[0] == 1:
                     print("✅ Ping executado com sucesso!")
                     print("✅ Projeto Supabase permanece ativo.")
@@ -57,15 +57,17 @@ def main() -> int:
                 else:
                     print("⚠️  Query retornou resultado inesperado", file=sys.stderr)
                     return 1
-    
+
     except ImportError as erro:
         print(f"❌ ERRO: biblioteca psycopg não instalada: {erro}", file=sys.stderr)
         print("Execute: pip install psycopg[binary]", file=sys.stderr)
         return 1
-    
+
     except Exception as erro:
         print(f"❌ ERRO ao conectar ou executar query: {erro}", file=sys.stderr)
-        print("Verifique se DATABASE_URL está correto e se o banco está acessível.", file=sys.stderr)
+        print(
+            "Verifique se DATABASE_URL está correto e se o banco está acessível.", file=sys.stderr
+        )
         return 1
 
 

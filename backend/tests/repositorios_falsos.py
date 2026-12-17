@@ -16,7 +16,12 @@ from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 
-from app.dominio import LinhaDaDemandaDiariaRepo, LinhaDeFechamento, LinhaDoResumoGeral, PrecoVigente
+from app.dominio import (
+    LinhaDaDemandaDiariaRepo,
+    LinhaDeFechamento,
+    LinhaDoResumoGeral,
+    PrecoVigente,
+)
 from app.models.cliente import Cliente
 from app.models.item import Item
 from app.models.lancamento import Lancamento, LancamentoLinha
@@ -451,7 +456,7 @@ class RepositorioFechamentoFalso:
         self, inicio: date, fim: date
     ) -> list[LinhaDaDemandaDiariaRepo]:
         """Stub para testes (v1.1 fase 6): agrupa registros por (data, nome_item).
-        
+
         Consolida por NOME (não por ID), simulando o comportamento do repositório
         real que agrupa "Toalha" de clientes diferentes em uma única linha.
         """

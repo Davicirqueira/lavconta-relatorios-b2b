@@ -41,22 +41,24 @@ TITULO_DEMANDA: Final[str] = "Controle de demanda"
 TITULO_TOTAL_GERAL: Final[str] = "Total geral"
 
 
-def _tabela_demanda_diaria(relatorio: RelatorioGeral, fonte_normal: str, fonte_bold: str) -> Table | list[Flowable]:
+def _tabela_demanda_diaria(
+    relatorio: RelatorioGeral, fonte_normal: str, fonte_bold: str
+) -> Table | list[Flowable]:
     """Tabela de controle de demanda (v1.1 fase 6).
 
     Estrutura igual à do relatório individual: data e colunas de itens dinâmicas,
     sem comanda. Usa a mesma lógica de larguras e tipografia do fechamento individual.
     Se houver muitos itens (>8), divide em blocos.
     """
-    ITENS_POR_BLOCO = 8
+    itens_por_bloco = 8
     num_itens = len(relatorio.colunas_itens)
-    
+
     # Se couber em uma tabela, usa a lógica original
-    if num_itens <= ITENS_POR_BLOCO:
+    if num_itens <= itens_por_bloco:
         return _tabela_demanda_simples(relatorio, fonte_normal, fonte_bold)
-    
+
     # Caso contrário, divide em blocos
-    return _tabelas_demanda_em_blocos(relatorio, fonte_normal, fonte_bold, ITENS_POR_BLOCO)
+    return _tabelas_demanda_em_blocos(relatorio, fonte_normal, fonte_bold, itens_por_bloco)
 
 
 def _tabela_demanda_simples(relatorio: RelatorioGeral, fonte_normal: str, fonte_bold: str) -> Table:
@@ -106,7 +108,7 @@ def _tabela_demanda_simples(relatorio: RelatorioGeral, fonte_normal: str, fonte_
     # Títulos como parágrafo
     cab_esq = paragrafo("dia-cab-esq", fonte_bold, tipo.tam_cabecalho, COR_GELO_900, TA_LEFT)
     cab_dir = paragrafo("dia-cab-dir", fonte_bold, tipo.tam_cabecalho, COR_GELO_900, TA_RIGHT)
-    
+
     cabecalho_tabela = [
         Paragraph(escape(t), cab_esq if i == 0 else cab_dir) for i, t in enumerate(titulos)
     ]
@@ -135,22 +137,22 @@ def _tabelas_demanda_em_blocos(
     """Divide os itens em blocos para a tabela de demanda diária."""
     blocos: list[Flowable] = []
     num_itens = len(relatorio.colunas_itens)
-    
+
     # Calcular totais por item uma vez
     totais_por_item: dict = {}
     for linha in relatorio.demanda_diaria:
         for item_id, qtd in linha.quantidades.items():
             totais_por_item[item_id] = totais_por_item.get(item_id, 0) + qtd
-    
+
     for inicio in range(0, num_itens, itens_por_bloco):
         fim = min(inicio + itens_por_bloco, num_itens)
         itens_bloco = relatorio.colunas_itens[inicio:fim]
-        
+
         # Construir títulos do bloco
         titulos = ["Data"]
         titulos.extend(col.nome for col in itens_bloco)
         titulos.extend(["Total de peças", "Total R$"])
-        
+
         # Construir linhas do bloco
         linhas_bloco: list[list[str]] = []
         for linha in relatorio.demanda_diaria:
@@ -160,16 +162,18 @@ def _tabelas_demanda_em_blocos(
                 celulas.append(formatar_inteiro(qtd) if qtd is not None else "")
             celulas.extend([formatar_inteiro(linha.total_pecas), formatar_moeda(linha.total_valor)])
             linhas_bloco.append(celulas)
-        
+
         # Construir totais do bloco
         totais_bloco = ["Totais"]
         for col in itens_bloco:
             totais_bloco.append(formatar_inteiro(totais_por_item.get(col.item_id, 0)))
-        totais_bloco.extend([
-            formatar_inteiro(relatorio.total_pecas),
-            formatar_moeda(relatorio.total_valor),
-        ])
-        
+        totais_bloco.extend(
+            [
+                formatar_inteiro(relatorio.total_pecas),
+                formatar_moeda(relatorio.total_valor),
+            ]
+        )
+
         # Criar tabela do bloco
         tipo = colunas.tipografia(len(itens_bloco))
         larguras = colunas.larguras_por_dia(
@@ -180,14 +184,14 @@ def _tabelas_demanda_em_blocos(
             tipo=tipo,
             largura_util=LARGURA_UTIL,
         )
-        
+
         cab_esq = paragrafo("bloco-cab-esq", fonte_bold, tipo.tam_cabecalho, COR_GELO_900, TA_LEFT)
         cab_dir = paragrafo("bloco-cab-dir", fonte_bold, tipo.tam_cabecalho, COR_GELO_900, TA_RIGHT)
-        
+
         cabecalho_tabela = [
             Paragraph(escape(t), cab_esq if i == 0 else cab_dir) for i, t in enumerate(titulos)
         ]
-        
+
         dados = [cabecalho_tabela, *linhas_bloco, totais_bloco]
         estilos = estilos_de_tabela(
             ultima=len(dados) - 1,
@@ -199,22 +203,22 @@ def _tabelas_demanda_em_blocos(
             padding_h=tipo.padding_h,
         )
         estilos += [("ALIGN", (0, 0), (0, -1), "LEFT"), ("ALIGN", (1, 0), (-1, -1), "RIGHT")]
-        
+
         tabela = Table(dados, colWidths=larguras, repeatRows=1, hAlign="LEFT")
         tabela.setStyle(TableStyle(estilos))
-        
+
         # Adicionar título do bloco se houver múltiplos blocos
         if num_itens > itens_por_bloco:
             titulo_bloco = Paragraph(
                 f"Itens {inicio + 1} a {fim}",
-                paragrafo("titulo-bloco", fonte_bold, 10, COR_AZUL_900, TA_LEFT)
+                paragrafo("titulo-bloco", fonte_bold, 10, COR_AZUL_900, TA_LEFT),
             )
             blocos.append(KeepTogether([titulo_bloco, Spacer(1, 4), tabela]))
             if fim < num_itens:  # Não adicionar espaço após o último bloco
                 blocos.append(Spacer(1, 16))
         else:
             blocos.append(tabela)
-    
+
     return blocos
 
 

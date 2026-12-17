@@ -9,8 +9,8 @@
 pytest==9.1.1
 pytest-asyncio==1.4.0
 # extração de texto do PDF exportado, para conferir conteúdo e totais.
-# Nome exato "pypdf" (projeto py-pdf); conferido no PyPI em 01/10/2026.
-pypdf==6.19.0
+# Nome exato "pypdf" (projeto py-pdf); conferido no PyPI em 01/10/2026; 6.21.4 em 17/12/2026 (corrige alertas do pip-audit).
+pypdf==6.21.4
 # renderiza o PDF em PNG para a verificação visual (scripts_dev/visualizar_pdf.py).
 # Nome exato "pypdfium2" (pypdfium2-team, bindings do PDFium); wheel binária,
 # sem script de instalação. Conferido no PyPI em 02/10/2026.

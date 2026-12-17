@@ -26,8 +26,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from app.core.erros import nao_encontrado, periodo_invalido
 from app.dominio import (
     ColunaDeItem,
-    LinhaDeDemandaDiaria,
     LinhaDaDemandaDiariaRepo,
+    LinhaDeDemandaDiaria,
     LinhaDeFechamento,
     LinhaDoRelatorio,
     LinhaResumoItem,
@@ -222,9 +222,9 @@ class ServicoRelatorio:
         """Colunas de itens para controle de demanda (v1.1 fase 6).
 
         Agrupa por NOME do item (não por ID), já que clientes diferentes têm
-        catálogos próprios. "Toalha" do Cliente A + "Toalha" do Cliente B = 
+        catálogos próprios. "Toalha" do Cliente A + "Toalha" do Cliente B =
         uma única coluna "Toalha" no controle operacional.
-        
+
         O item_id usado é o primeiro encontrado para cada nome (hash sintético).
         """
         colunas_por_nome: dict[str, uuid.UUID] = {}
@@ -235,8 +235,7 @@ class ServicoRelatorio:
         return tuple(
             ColunaDeItem(item_id=item_id, nome=nome)
             for nome, item_id in sorted(
-                colunas_por_nome.items(), 
-                key=lambda par: _chave_alfabetica(par[0])
+                colunas_por_nome.items(), key=lambda par: _chave_alfabetica(par[0])
             )
         )
 
@@ -249,7 +248,7 @@ class ServicoRelatorio:
         Consolida todos os clientes somando quantidades por (data, nome_item).
         O repositório já agrupa por nome, então cada (data, item_id sintético)
         aparece uma vez.
-        
+
         Sem valores monetários: é controle de volume operacional, não faturamento.
         Sem comanda (não faz sentido no consolidado).
         """
