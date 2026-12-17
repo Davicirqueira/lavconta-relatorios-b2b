@@ -30,6 +30,10 @@ def main() -> int:
         print("❌ ERRO: variável DATABASE_URL não definida", file=sys.stderr)
         print("Configure o secret no GitHub Actions.", file=sys.stderr)
         return 1
+
+    # O backend usa o formato do SQLAlchemy ("postgresql+psycopg://"), que o
+    # psycopg puro recusa. Normaliza para aceitar o mesmo valor do .env.
+    database_url = database_url.replace("postgresql+psycopg://", "postgresql://", 1)
     
     print(f"🔄 Iniciando ping no banco Supabase...")
     print(f"⏰ Timestamp: {datetime.now(timezone.utc).isoformat()}")
