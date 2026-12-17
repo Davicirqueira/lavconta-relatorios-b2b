@@ -14,6 +14,12 @@
  *   Totais vêm da prévia; no salvamento o servidor congela de novo e é a
  *   fonte final. O navegador nunca envia valor.
  *
+ * DEPOIS DE SALVAR
+ *   - Pedido novo: o formulário continua aberto para o próximo cliente do
+ *     dia. Um toast confirma cliente e data; a data é mantida e cliente,
+ *     comanda e quantidades são limpos.
+ *   - Edição: volta para a lista do cliente no mês do pedido.
+ *
  * ESCOPO: sem notas/observações (avaliação B3); comanda sempre presente e
  * opcional.
  */
@@ -37,6 +43,7 @@ import { useCriarLancamento, useEditarLancamento, useLancamento } from "./hooks"
 import {
   interpretarErroDeSalvamento,
   linhasDoPedido,
+  mensagemPedidoSalvo,
   normalizarQuantidade,
   passoQuantidade,
   type Quantidades,
@@ -57,6 +64,12 @@ function periodoDoMes(iso: string): { inicio: string; fim: string } {
   const [ano, mes] = iso.split("-").map(Number);
   const mm = String(mes).padStart(2, "0");
   return { inicio: `${ano}-${mm}-01`, fim: `${ano}-${mm}-${diasNoMes(ano, mes)}` };
+}
+
+/** Lista de lançamentos do cliente no mês da data. */
+function urlDaLista(clienteId: string, data: string): string {
+  const { inicio, fim } = periodoDoMes(data);
+  return `/lancamentos?cliente=${clienteId}&inicio=${inicio}&fim=${fim}`;
 }
 
 /** A partir de quantos itens vale oferecer o filtro por nome. */
@@ -80,6 +93,11 @@ export function FormularioLancamento() {
   const [itensMarcados, setItensMarcados] = useState<string[]>([]);
   // itens que o lançamento já tinha: aparecem mesmo se inativos (Req 3.9)
   const [itensDoLancamento, setItensDoLancamento] = useState<Set<string>>(new Set());
+  // último pedido novo salvo nesta sessão do formulário: depois de salvar o
+  // cliente é limpo, e "Voltar" ainda deve abrir a lista onde ele está
+  const [ultimoSalvo, setUltimoSalvo] = useState<{ clienteId: string; data: string } | null>(null);
+  const formularioRef = useRef<HTMLFormElement>(null);
+  const clienteRef = useRef<HTMLSelectElement>(null);
 
   const existente = useLancamento(lancamentoId);
   const { data: clientes } = useClientes(true);
@@ -177,14 +195,23 @@ export function FormularioLancamento() {
 
     try {
       if (editando && lancamentoId) {
+        // edição corrige um pedido específico: volta para a lista
         await editar.mutateAsync({ id: lancamentoId, corpo });
         mostrar("Lançamento atualizado.", "sucesso");
-      } else {
-        await criar.mutateAsync(corpo);
-        mostrar("Lançamento registrado.", "sucesso");
+        navigate(urlDaLista(clienteId, data));
+        return;
       }
-      const { inicio, fim } = periodoDoMes(data);
-      navigate(`/lancamentos?cliente=${clienteId}&inicio=${inicio}&fim=${fim}`);
+
+      // pedido novo: fica no formulário para o próximo cliente do dia.
+      // A data é mantida; cliente, comanda e quantidades são limpos.
+      await criar.mutateAsync(corpo);
+      const nomeCliente = clientes?.find((c) => c.id === clienteId)?.nome;
+      mostrar(mensagemPedidoSalvo(nomeCliente, data), "sucesso");
+      setUltimoSalvo({ clienteId, data });
+      mudarCliente("");
+      setComanda("");
+      formularioRef.current?.scrollIntoView({ block: "start" });
+      clienteRef.current?.focus({ preventScroll: true });
     } catch (erro) {
       const interpretado = interpretarErroDeSalvamento(erro, itens);
       setErros({ data: interpretado.data, comanda: interpretado.comanda, geral: interpretado.geral });
@@ -193,7 +220,11 @@ export function FormularioLancamento() {
   }
 
   const salvando = criar.isPending || editar.isPending;
-  const urlVoltar = clienteId ? `/lancamentos?cliente=${clienteId}` : "/lancamentos";
+  const urlVoltar = clienteId
+    ? `/lancamentos?cliente=${clienteId}`
+    : ultimoSalvo
+      ? urlDaLista(ultimoSalvo.clienteId, ultimoSalvo.data)
+      : "/lancamentos";
 
   // --- carregamento da edição ----------------------------------------------
 
@@ -217,7 +248,7 @@ export function FormularioLancamento() {
   }
 
   return (
-    <form className={styles.pagina} onSubmit={salvar} noValidate>
+    <form ref={formularioRef} className={styles.pagina} onSubmit={salvar} noValidate>
       <div className={`${pagina.cabecalho} ${styles.cabecalho}`}>
         <div>
           <Link to={urlVoltar} className={styles.voltar}>
@@ -244,6 +275,7 @@ export function FormularioLancamento() {
         </h2>
         <div className={styles.cabecalhoPedido}>
           <Selecao
+            ref={clienteRef}
             rotulo="Cliente"
             id="lancamento-cliente"
             value={clienteId}

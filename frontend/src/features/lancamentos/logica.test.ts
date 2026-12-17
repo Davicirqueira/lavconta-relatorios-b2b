@@ -14,10 +14,23 @@ const { ErroDeApi } = await import("@/lib/api");
 const {
   criarAgendador,
   interpretarErroDeSalvamento,
+  mensagemPedidoSalvo,
   normalizarQuantidade,
   passoQuantidade,
   linhasDoPedido,
 } = await import("./logica");
+
+describe("mensagemPedidoSalvo", () => {
+  it("nomeia o cliente e a data no formato dd/mm/aaaa", () => {
+    expect(mensagemPedidoSalvo("Restaurante Bom Prato", "2026-12-17")).toBe(
+      "Pedido salvo: Restaurante Bom Prato, 17/12/2026.",
+    );
+  });
+
+  it("sem o nome do cliente, confirma só a data", () => {
+    expect(mensagemPedidoSalvo(undefined, "2026-03-05")).toBe("Pedido salvo: 05/03/2026.");
+  });
+});
 const { valorNoInstante } = await import("@/lib/animacao");
 
 describe("linhasDoPedido", () => {

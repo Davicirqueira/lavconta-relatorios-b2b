@@ -7,7 +7,20 @@
  */
 
 import { ErroDeApi } from "@/lib/api";
+import { paraExibicao } from "@/lib/datas";
 import type { Item, LinhaEntrada } from "@/types/api";
+
+/**
+ * Confirmação de pedido novo salvo. Nomeia cliente e data porque o
+ * formulário continua aberto para o próximo pedido: é a única prova, na
+ * tela, de qual pedido acabou de ser registrado.
+ */
+export function mensagemPedidoSalvo(nomeCliente: string | undefined, dataIso: string): string {
+  const data = paraExibicao(dataIso);
+  // "Pedido salvo: <nome>, <data>." evita concordância de gênero com o nome
+  // do cliente ("do Hotel", "da Clínica").
+  return nomeCliente ? `Pedido salvo: ${nomeCliente}, ${data}.` : `Pedido salvo: ${data}.`;
+}
 
 // ------------------------------------------------------------------ //
 // Quantidades do pedido                                               //
